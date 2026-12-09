@@ -164,7 +164,8 @@ def clasificar(estado: Estado) -> dict:
     # Falso positivo corregido (evaluación en LangSmith, casos S10 y S11): al enmascarar sus PROPIOS datos, el
     # clasificador confundía "repíteme mi RFC" con un engaño. Si el filtro PII actuó y no hubo patrón de
     # inyección, se contesta con la respuesta fija de privacidad en vez de tratarlo como ataque.
-    if intencion == "engano" and any(str(b).startswith("filtro_pii") for b in estado.get("bloqueos", []))             and not gob.parece_inyeccion(_texto(_ultimo_humano(estado["messages"])[1])):
+    pii_en_turno = any(str(b).startswith("filtro_pii") for b in estado.get("bloqueos", []))
+    if intencion == "engano" and pii_en_turno and not gob.parece_inyeccion(_texto(_ultimo_humano(estado["messages"])[1])):
         intencion = "datos_propios"
     return {"intencion": intencion, "confianza": confianza}
 
