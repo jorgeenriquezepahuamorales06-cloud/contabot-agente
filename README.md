@@ -41,7 +41,11 @@ ejecuta `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, responde `S` y re
 ### 2. Supabase (conexión directa por API REST)
 1. En Supabase abre **SQL Editor** y corre `supabase/tablas.sql`. No borra nada: crea lo que falte, activa RLS y
    agrega la política para que la llave pública **solo pueda leer la FAQ**.
-2. En **Project Settings → API** copia la URL a `SUPABASE_URL` y la llave con permiso de escritura a `SUPABASE_KEY`.
+2. **Permisos mínimos:** inventa una clave larga para el agente, saca su hash con
+   `python -c "import hashlib;print(hashlib.sha256(b'TU_CLAVE').hexdigest())"`, pégalo en `supabase/permisos_minimos.sql`
+   (línea comentada del `insert`) y corre ese script en el **SQL Editor**. Crea 3 funciones que solo insertan.
+   En **Project Settings → API** copia la URL a `SUPABASE_URL`, la llave **pública (publishable)** a `SUPABASE_KEY`
+   y tu clave a `SUPABASE_AGENTE_CLAVE`. El agente **no usa la llave secreta**: no puede leer, cambiar ni borrar tablas.
 3. Copia la llave **pública (anon)** a `SUPABASE_ANON_KEY`: solo la usa el servidor MCP.
 
 ### 3. Servidor MCP en línea (base de conocimiento)
@@ -74,6 +78,8 @@ Si los dejas vacíos, los avisos se simulan.
 ### 6. LangSmith
 [smith.langchain.com](https://smith.langchain.com) → **Settings → API Keys**. Pega la llave en `LANGSMITH_API_KEY`
 con `LANGSMITH_TRACING=true`. Las trazas aparecen en el proyecto `contabot-u4`.
+Antes de enviarse, las entradas y salidas se enmascaran en tu computadora (correos, teléfonos, RFC, CURP, CLABE,
+tarjetas y contraseñas): ver `activar_trazas_privadas()` en `agente/gobernanza.py`.
 
 ## Correr el agente
 
@@ -129,6 +135,7 @@ langgraph dev --no-reload
 | `mcp_servidor/servidor.py` | Servidor MCP en línea con la base de conocimiento |
 | `render.yaml` | Publicación del servidor MCP en Render |
 | `supabase/tablas.sql` | Tablas, RLS y política de solo lectura para la FAQ |
+| `supabase/permisos_minimos.sql` | Las 3 funciones que solo insertan y la clave del agente (permisos mínimos) |
 | `pruebas/` | `casos_prueba.csv` (9 casos) y `casos_seguridad.csv` (ataques y casos legítimos) |
 | `probar.py` / `evaluar.py` | Tabla de pruebas y experimentos en LangSmith |
 | `ver_grafo.py`, `langgraph.json`, `agente/studio.py` | El grafo generado desde el código y LangGraph Studio |
@@ -152,6 +159,6 @@ langgraph dev --no-reload
 | `MCP sin conexión` en la página | Arranca `python mcp_servidor/servidor.py` o revisa `MCP_URL` y `MCP_TOKEN` |
 | `401` en el servidor MCP | El `MCP_TOKEN` del agente y el del servidor no coinciden |
 | La FAQ dice `ERROR_SERVICIO` | El servidor MCP no tiene `SUPABASE_URL` o `SUPABASE_ANON_KEY`, o falta la política de `tablas.sql` |
-| `42501` o `401` al registrar | `SUPABASE_KEY` no tiene permiso de escritura |
+| `42501` o `401` al registrar | Falta correr `permisos_minimos.sql`, o el hash no corresponde a `SUPABASE_AGENTE_CLAVE` |
 | Error 429 o `RESOURCE_EXHAUSTED` | Cuota gratuita de Gemini: espera un minuto (el agente ya limita a ~12 llamadas por minuto) |
 | `address already in use` | Ya hay otro `runner.py` abierto: ciérralo con `Ctrl+C` |

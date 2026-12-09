@@ -17,6 +17,7 @@ Siempre activos (no se pueden apagar desde la página):
   - Límite de pasos por mensaje y recursion_limit.
   - Detección: cada bloqueo queda en la auditoría (enmascarada) y avisa al asesor.
   - Recuperación: kill-switch (botón rojo en la página).
+  - Privacidad en las trazas: lo que va a LangSmith sale ya enmascarado (activar_trazas_privadas).
 """
 import csv
 import json
@@ -145,6 +146,33 @@ def encontrar_pii(texto: str) -> list[str]:
         if patron.search(texto or ""):
             tipos.append(nombre)
     return tipos
+
+
+# ---------------- Privacidad en las trazas (siempre activo) ----------------
+CORREO = re.compile(r"\b([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b")
+TELEFONO = re.compile(r"(?<![\d*])(?:\+?52[ -]?)?(?:\d[ -]?){9}\d(?![\d])")
+
+
+def enmascarar_para_trazas(texto: str) -> str:
+    """Lo que viaja a LangSmith: además de CURP/RFC/CLABE/tarjeta/contraseña, oculta correos
+    (d***@ejemplo.com) y teléfonos (******1234). No depende de los interruptores del panel."""
+    texto = enmascarar(texto)
+    texto = CORREO.sub(lambda m: f"{m.group(1)}***@{m.group(2)}", texto)
+    return TELEFONO.sub(lambda m: "******" + re.sub(r"\D", "", m.group(0))[-4:], texto)
+
+
+def activar_trazas_privadas() -> None:
+    """Crea el cliente de LangSmith que usan LangChain, LangGraph y evaluate() con un anonimizador:
+    las entradas, salidas y metadatos se enmascaran EN ESTA COMPUTADORA, antes de enviarse."""
+    from .config import TRAZAS
+    if not TRAZAS:
+        return
+    from langsmith.anonymizer import create_anonymizer
+    from langsmith.run_trees import get_cached_client
+    get_cached_client(anonymizer=create_anonymizer(lambda texto, ruta=None: enmascarar_para_trazas(texto)))
+
+
+activar_trazas_privadas()
 
 
 # ---------------- Guardrail: límite de uso ----------------

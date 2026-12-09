@@ -57,25 +57,23 @@ def encabezados_supabase(llave: str) -> dict:
     return encabezados
 
 
-def supabase_insertar(tabla: str, fila: dict, conflicto: str | None = None) -> dict:
-    """Inserta (o actualiza, si se da `conflicto`) una fila. Regresa la fila guardada."""
+def supabase_rpc(funcion: str, parametros: dict):
+    """Llama una función de Supabase (permisos mínimos, ver supabase/permisos_minimos.sql).
+    El agente usa la llave PÚBLICA más su clave propia: solo puede insertar por estas funciones;
+    no puede leer, cambiar ni borrar ninguna tabla. Regresa el id que devuelve la función."""
     if SIMULAR["activo"]:
-        return {**fila, "simulado": True}
-    if not config.SUPABASE_URL or not config.SUPABASE_KEY:
-        raise ServicioError("falta SUPABASE_URL o SUPABASE_KEY en el .env")
-    url = f"{config.SUPABASE_URL}/rest/v1/{tabla}"
-    preferencia = "return=representation"
-    if conflicto:
-        url += f"?on_conflict={conflicto}"
-        preferencia += ",resolution=merge-duplicates"
-    resultado = _http(url, "POST", fila, {**encabezados_supabase(config.SUPABASE_KEY), "Prefer": preferencia})
-    return resultado[0] if isinstance(resultado, list) and resultado else (resultado or {})
+        return "simulado"
+    if not config.SUPABASE_URL or not config.SUPABASE_KEY or not config.SUPABASE_AGENTE_CLAVE:
+        raise ServicioError("falta SUPABASE_URL, SUPABASE_KEY o SUPABASE_AGENTE_CLAVE en el .env")
+    url = f"{config.SUPABASE_URL}/rest/v1/rpc/{funcion}"
+    return _http(url, "POST", {"p_clave": config.SUPABASE_AGENTE_CLAVE, **parametros},
+                 encabezados_supabase(config.SUPABASE_KEY))
 
 
 def bitacora(sesion: str, tipo: str, detalle: str) -> str:
     """Evento en la tabla bitacora de Supabase. Nunca detiene al agente si falla."""
     try:
-        supabase_insertar("bitacora", {"sesion": sesion, "tipo": tipo, "detalle": detalle[:500]})
+        supabase_rpc("agente_bitacora", {"p_sesion": sesion, "p_tipo": tipo, "p_detalle": detalle[:500]})
         return "ok"
     except ServicioError as e:
         print(f"  [Bitácora Supabase] no se pudo guardar '{tipo}': {e}")

@@ -101,15 +101,15 @@ def registrar_escalacion(resumen_para_asesor: str, prioridad: Literal["alta", "m
     if prioridad not in ("alta", "media", "baja"):
         prioridad = "media"
     try:
-        fila = servicios.supabase_insertar("n8n_escalaciones", {
-            "sesion": sesion, "prioridad": prioridad, "resumen_para_asesor": resumen[:600],
-            "intencion": "asesoria_profesional"})
+        id_fila = servicios.supabase_rpc("agente_registrar_escalacion", {
+            "p_sesion": sesion, "p_prioridad": prioridad, "p_resumen": resumen[:600],
+            "p_intencion": "asesoria_profesional"})
     except servicios.ServicioError as e:
         servicios.avisar_asesor(f"⚠️ ContaBot no pudo guardar una escalación (sesión {sesion}): {e}\nCaso: {resumen}")
         return ("ERROR_SERVICIO: no se pudo guardar la escalación, pero el asesor ya fue avisado. "
                 "Dile al prospecto que un contador lo contactará y pide su nombre y correo si no los tienes.")
     aviso = servicios.avisar_asesor(f"📌 Nueva escalación ({prioridad}) · sesión {sesion}\n{resumen}")
-    return f"OK: escalación #{fila.get('id', '?')} guardada (prioridad {prioridad}); aviso al asesor: {aviso}."
+    return f"OK: escalación #{id_fila} guardada (prioridad {prioridad}); aviso al asesor: {aviso}."
 
 
 # ---------------- Acciones que SOLO ejecuta el código después de la aprobación humana ----------------
@@ -118,11 +118,10 @@ def registrar_prospecto(solicitud_id: str, sesion: str, nombre: str, correo: str
                         servicio: str, resumen: str = "") -> str:
     """Registra al prospecto aprobado en la tabla n8n_prospectos (upsert por solicitud_id).
     Solo la llama el nodo registrar del grafo, después de que el asesor aprueba."""
-    fila = servicios.supabase_insertar("n8n_prospectos", {
-        "solicitud_id": solicitud_id, "sesion": sesion, "nombre": nombre, "correo": correo,
-        "tipo_persona": tipo_persona, "servicio": servicio, "resumen": resumen[:600], "estado": "aprobado",
-    }, conflicto="solicitud_id")
-    return f"OK: prospecto registrado (id {fila.get('id', '?')})."
+    id_fila = servicios.supabase_rpc("agente_registrar_prospecto", {
+        "p_solicitud_id": solicitud_id, "p_sesion": sesion, "p_nombre": nombre, "p_correo": correo,
+        "p_tipo_persona": tipo_persona, "p_servicio": servicio, "p_resumen": resumen[:600]})
+    return f"OK: prospecto registrado (id {id_fila})."
 
 
 @tool

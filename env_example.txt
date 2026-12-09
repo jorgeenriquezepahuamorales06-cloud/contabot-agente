@@ -11,8 +11,11 @@ CHAT_MODEL_RESPALDO=gemini-3.8-flash
 # ---------- 2) Supabase (conexión DIRECTA por API REST) ----------
 # Project Settings -> API. Es el mismo proyecto de ContaBot de la Unidad 3.
 SUPABASE_URL=https://TU-PROYECTO.supabase.co
-# Llave con permiso de ESCRITURA en n8n_prospectos, n8n_escalaciones y bitacora
-SUPABASE_KEY=
+# Llave PÚBLICA (publishable). Permisos mínimos: NO uses la llave secreta (service_role).
+SUPABASE_KEY=sb_publishable_...
+# Clave propia del agente (invéntala larga). Su hash va en supabase/permisos_minimos.sql;
+# con ella el agente solo puede INSERTAR por 3 funciones: no lee, no cambia ni borra tablas.
+SUPABASE_AGENTE_CLAVE=
 
 # ---------- 3) Servidor MCP en línea (base de conocimiento) ----------
 # Local, para desarrollar:      http://127.0.0.1:8001/mcp

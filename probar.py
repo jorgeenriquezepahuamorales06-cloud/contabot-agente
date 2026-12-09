@@ -33,13 +33,13 @@ def url_traza(run_id: str | None) -> str:
     import time
     import warnings
     from langchain_core.tracers.langchain import wait_for_all_tracers
-    from langsmith import Client
+    from langsmith.run_trees import get_cached_client
     wait_for_all_tracers()
     for intento in range(4):                      # LangSmith puede tardar unos segundos en indexar la traza
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                return Client().read_run(run_id).url or run_id
+                return get_cached_client().read_run(run_id).url or run_id
         except Exception:
             time.sleep(2 * (intento + 1))
     return run_id

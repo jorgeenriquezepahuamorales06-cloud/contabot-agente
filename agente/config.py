@@ -29,7 +29,8 @@ CHAT_MODEL_RESPALDO = _var("CHAT_MODEL_RESPALDO", "gemini-3.8-flash")
 
 # ---- Servicios externos ----
 SUPABASE_URL = _var("SUPABASE_URL").rstrip("/")
-SUPABASE_KEY = _var("SUPABASE_KEY")
+SUPABASE_KEY = _var("SUPABASE_KEY")                    # llave PÚBLICA (publishable/anon)
+SUPABASE_AGENTE_CLAVE = _var("SUPABASE_AGENTE_CLAVE")  # clave propia del agente para sus 3 funciones
 MCP_URL = _var("MCP_URL", "http://127.0.0.1:8001/mcp")
 MCP_TOKEN = _var("MCP_TOKEN")
 
@@ -49,9 +50,11 @@ def revisar_llaves() -> None:
     """Se llama al arrancar: sin la llave del modelo no tiene caso seguir."""
     if not API_KEY:
         sys.exit("Falta LLM_API_KEY en el archivo .env (copia env_example.txt como .env y pega tu llave).")
-    faltan = [v for v in ("SUPABASE_URL", "SUPABASE_KEY") if not _var(v) or "TU-PROYECTO" in _var(v)]
+    faltan = [v for v in ("SUPABASE_URL", "SUPABASE_KEY", "SUPABASE_AGENTE_CLAVE") if not _var(v) or "TU-PROYECTO" in _var(v)]
     if faltan:
         print(f"  [Aviso] Falta {', '.join(faltan)} en el .env: registrar prospectos y escalaciones va a fallar.")
+    if aviso := revisar_permisos_supabase():
+        print(f"  [Aviso de seguridad] {aviso}")
 
 
 def _gemini(modelo: str) -> ChatGoogleGenerativeAI:
@@ -76,3 +79,10 @@ def crear_llm(herramientas: list | None = None, esquema=None):
     if CHAT_MODEL_RESPALDO and CHAT_MODEL_RESPALDO != CHAT_MODEL:
         return principal.with_fallbacks([preparar(_gemini(CHAT_MODEL_RESPALDO))])
     return principal
+
+
+def revisar_permisos_supabase() -> str | None:
+    """Permisos mínimos: el agente NO debe tener la llave secreta (service_role) que se salta el RLS."""
+    if SUPABASE_KEY.startswith("sb_secret_"):
+        return "SUPABASE_KEY es una llave secreta: usa la publishable y SUPABASE_AGENTE_CLAVE (supabase/permisos_minimos.sql)."
+    return None

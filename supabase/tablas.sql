@@ -1,6 +1,7 @@
 -- ContaBot U4 · tablas de Supabase (SQL Editor -> New query -> Run).
 -- Si ya tienes las tablas de la Unidad 3, NO las borres: este script solo crea lo que falte
 -- y agrega la política de lectura de la FAQ que usa el servidor MCP.
+-- Después corre permisos_minimos.sql: las funciones con las que el agente inserta (sin llave secreta).
 
 create table if not exists faq (
   id bigint generated always as identity primary key,
