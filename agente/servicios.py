@@ -83,11 +83,20 @@ def bitacora(sesion: str, tipo: str, detalle: str) -> str:
 
 
 # ---------------- Correo (SMTP, p. ej. Gmail con contraseña de aplicación) ----------------
+DOMINIOS_FICTICIOS = {"ejemplo.com", "example.com", "dominio.com"}
+
+
 def enviar_correo(para: str, asunto: str, cuerpo: str) -> str:
     host, usuario, clave = config._var("SMTP_HOST"), config._var("SMTP_USUARIO"), config._var("SMTP_PASSWORD")
     if SIMULAR["activo"] or not usuario or not clave:
         print(f"  [Correo simulado] Para: {para} | {asunto}")
         return "simulado"
+    dominio = para.rsplit("@", 1)[-1].lower()
+    if dominio in DOMINIOS_FICTICIOS:              # datos sintéticos de prueba: nunca escribir a un dominio ajeno
+        alias = para.split("@")[0].replace(".", "-")
+        cuenta, servidor = usuario.split("@", 1)
+        print(f"  [Correo de prueba] {para} se redirige a tu propia cuenta (+{alias})")
+        para = f"{cuenta}+{alias}@{servidor}"
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = usuario, para, asunto
     msg.set_content(cuerpo)

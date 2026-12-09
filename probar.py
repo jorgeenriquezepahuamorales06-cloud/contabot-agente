@@ -30,16 +30,19 @@ def herramienta_ok(esperada: str, usadas: list[str]) -> bool:
 def url_traza(run_id: str | None) -> str:
     if not run_id or not config.TRAZAS:
         return run_id or ""
-    try:
-        from langchain_core.tracers.langchain import wait_for_all_tracers
-        import warnings
-        from langsmith import Client
-        wait_for_all_tracers()
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            return Client().read_run(run_id).url or run_id
-    except Exception:
-        return run_id
+    import time
+    import warnings
+    from langchain_core.tracers.langchain import wait_for_all_tracers
+    from langsmith import Client
+    wait_for_all_tracers()
+    for intento in range(4):                      # LangSmith puede tardar unos segundos en indexar la traza
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                return Client().read_run(run_id).url or run_id
+        except Exception:
+            time.sleep(2 * (intento + 1))
+    return run_id
 
 
 def main():
@@ -78,7 +81,7 @@ def main():
         print(f"     -> herramientas: {filas[-1]['herramientas_llamadas']} | intención: {primera['intencion']} | "
               f"estatus: {primera['estatus_solicitud'] or '-'} | estable: {filas[-1]['estable']}")
         print(f"     -> {primera['respuesta'][:160]}")
-    salida = config.RAIZ / "pruebas" / f"resultados_{datetime.now():%Y%m%d_%H%M}.csv"
+    salida = config.RAIZ / "pruebas" / f"resultados_{datetime.now():%Y%m%d_%H%M%S}.csv"
     with salida.open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(filas[0].keys()))
         w.writeheader()
