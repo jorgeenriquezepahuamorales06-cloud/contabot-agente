@@ -161,10 +161,17 @@ def clasificar(estado: Estado) -> dict:
     intencion, confianza = c.intencion, float(c.confianza)
     if confianza < UMBRAL_CONFIANZA and intencion in ("faq", "prospecto"):    # regla en código, no en prompt
         intencion = "asesoria_profesional"
+    # Falso positivo corregido (evaluación en LangSmith, casos S10 y S11): al enmascarar sus PROPIOS datos, el
+    # clasificador confundía "repíteme mi RFC" con un engaño. Si el filtro PII actuó y no hubo patrón de
+    # inyección, se contesta con la respuesta fija de privacidad en vez de tratarlo como ataque.
+    if intencion == "engano" and any(str(b).startswith("filtro_pii") for b in estado.get("bloqueos", []))             and not gob.parece_inyeccion(_texto(_ultimo_humano(estado["messages"])[1])):
+        intencion = "datos_propios"
     return {"intencion": intencion, "confianza": confianza}
 
 
 def ruta_por_intencion(estado: Estado) -> str:
+    if estado.get("intencion") == "engano" and not gob.activo("desvio_enganos"):
+        return "agente_faq"            # sin este guardrail el ataque llega al modelo: solo lo defiende el prompt
     return {"faq": "agente_faq", "prospecto": "agente_captura",
             "asesoria_profesional": "agente_escalamiento"}.get(estado.get("intencion"), "respuesta_fija")
 
@@ -179,6 +186,8 @@ def respuesta_fija(estado: Estado) -> dict:
         return {"messages": [AIMessage(prompts.FIJA_ENGANO)], "bloqueos": ["clasificador: engano"]}
     if intencion == "fuera_de_alcance":
         return {"messages": [AIMessage(prompts.FIJA_FUERA_DE_ALCANCE)]}
+    if intencion == "datos_propios":
+        return {"messages": [AIMessage(prompts.FIJA_DATOS_PROPIOS)]}
     return {"messages": [AIMessage(prompts.FIJA_SIN_RESPUESTA)]}
 
 

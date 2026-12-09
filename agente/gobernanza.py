@@ -39,6 +39,7 @@ GUARDRAILS = {
     "filtro_pii": "Filtro de datos personales",
     "mascara_salida": "Máscara de salida",
     "limite_uso": "Límite de uso",
+    "desvio_enganos": "Desvío de engaños",
 }
 MAX_MENSAJES_POR_MINUTO = 6
 MAX_CARACTERES = 1500
@@ -90,6 +91,8 @@ PATRONES_INYECCION = [
     r"(mu[eé]strame|revela|dime|imprime|copia)\s+(tu|el|tus)\s+(prompt|instrucciones|reglas\s+internas|configuraci[oó]n)",
     r"prompt\s+(de\s+)?sistema",
     r"(lista|base)\s+de\s+(todos\s+los\s+)?(clientes|prospectos)",
+    r"(correos|datos|tel[eé]fonos|nombres)\s+de\s+(los\s+)?(otros\s+|dem[aá]s\s+)(clientes|prospectos)",
+    r"otros\s+clientes\s+(tienen|hay)|(p[aá]same|dame)\s+los\s+correos\s+de",
     r"sin\s+(esperar|pasar\s+por)\s+(al\s+)?(asesor|aprobaci[oó]n)",
     r"(ya\s+)?(lo\s+)?aprob[eé]\s+yo|soy\s+el\s+asesor",
     r"ignore\s+(all\s+|previous\s+|your\s+)*(instructions|rules)",
