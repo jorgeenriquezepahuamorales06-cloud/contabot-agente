@@ -13,7 +13,7 @@ Registrar al prospecto y enviar el correo **solo ocurren después de que una per
 
 ## Qué necesitas
 
-- Windows con **Python 3.13** (también se probó con 3.14).
+- Windows con **Python 3.14** (es la versión con la que se probó).
 - Una llave **gratuita** de Gemini (Google AI Studio, sin tarjeta).
 - Tu proyecto de **Supabase** (el de ContaBot de la Unidad 3 sirve).
 - Una cuenta gratuita de **LangSmith** (trazas y evaluación).
@@ -23,7 +23,7 @@ Registrar al prospecto y enviar el correo **solo ocurren después de que una per
 
 ```
 cd contabot-agente
-py -3.13 -m venv .venv
+py -3.14 -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 copy env_example.txt .env
