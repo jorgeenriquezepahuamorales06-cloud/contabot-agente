@@ -1,0 +1,45 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	entrada(entrada)
+	clasificar(clasificar)
+	respuesta_fija(respuesta_fija)
+	agente_faq(agente_faq)
+	agente_captura(agente_captura)
+	agente_escalamiento(agente_escalamiento)
+	herramientas(herramientas)
+	salida(salida)
+	aprobacion(aprobacion)
+	registrar(registrar)
+	notificar_rechazo(notificar_rechazo)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> entrada;
+	agente_captura -.-> herramientas;
+	agente_captura -.-> salida;
+	agente_escalamiento -.-> herramientas;
+	agente_escalamiento -.-> salida;
+	agente_faq -.-> herramientas;
+	agente_faq -.-> salida;
+	aprobacion -.-> notificar_rechazo;
+	aprobacion -.-> registrar;
+	clasificar -.-> agente_captura;
+	clasificar -.-> agente_escalamiento;
+	clasificar -.-> agente_faq;
+	clasificar -.-> respuesta_fija;
+	entrada -.-> clasificar;
+	entrada -.-> salida;
+	herramientas -.-> agente_captura;
+	herramientas -.-> agente_escalamiento;
+	herramientas -.-> agente_faq;
+	respuesta_fija --> salida;
+	salida -.-> __end__;
+	salida -.-> aprobacion;
+	notificar_rechazo --> __end__;
+	registrar --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

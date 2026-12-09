@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ContaBot · Contadores Demo</title>
+<style>
+  :root { --azul:#0f3d47; --azul2:#1b6070; --fondo:#eef2f3; --borde:#d4dde0; --gris:#6b7a80;
+          --verde:#1e7a46; --rojo:#b3261e; --ambar:#a86400; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:var(--fondo); color:#1d2a2e; }
+  header { background:var(--azul); color:#fff; padding:12px 20px; display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  header span { font-size:13px; opacity:.8; }
+  main { display:grid; grid-template-columns: minmax(340px, 1fr) minmax(380px, 1.1fr); gap:16px; padding:16px; height:calc(100vh - 52px); }
+  section { background:#fff; border:1px solid var(--borde); border-radius:10px; display:flex; flex-direction:column; min-height:0; }
+  section > h2 { font-size:14px; margin:0; padding:10px 14px; border-bottom:1px solid var(--borde); color:var(--azul); display:flex; justify-content:space-between; align-items:center; }
+  #mensajes { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:8px; background:#f7f9fa; }
+  .burbuja { max-width:82%; padding:8px 12px; border-radius:12px; font-size:14px; line-height:1.4; white-space:pre-wrap; }
+  .prospecto { align-self:flex-end; background:#d7eef2; border-bottom-right-radius:3px; }
+  .contabot { align-self:flex-start; background:#fff; border:1px solid var(--borde); border-bottom-left-radius:3px; }
+  .meta { align-self:flex-start; font-size:11px; color:var(--gris); margin-top:-4px; display:flex; flex-wrap:wrap; gap:4px; }
+  .chip { display:inline-block; padding:1px 7px; border-radius:9px; font-size:11px; background:#e4ecee; color:var(--azul); }
+  .chip.bloqueo { background:#fbe3e1; color:var(--rojo); }
+  .chip.espera { background:#fff1d6; color:var(--ambar); }
+  form { display:flex; gap:8px; padding:10px; border-top:1px solid var(--borde); }
+  input[type=text] { flex:1; padding:9px 12px; border:1px solid var(--borde); border-radius:8px; font-size:14px; }
+  button { padding:8px 14px; border:0; border-radius:8px; background:var(--azul2); color:#fff; font-size:13px; cursor:pointer; }
+  button.secundario { background:#e4ecee; color:var(--azul); }
+  button.aprobar { background:var(--verde); }
+  button.rechazar { background:var(--rojo); }
+  button:disabled { opacity:.5; cursor:default; }
+  .panel { overflow-y:auto; padding:12px 14px; display:flex; flex-direction:column; gap:14px; }
+  .panel h3 { font-size:13px; margin:0 0 6px; color:var(--azul); }
+  .tarjeta { border:1px solid var(--borde); border-radius:8px; padding:10px; font-size:13px; }
+  .tarjeta table { width:100%; border-collapse:collapse; margin:6px 0; }
+  .tarjeta td { padding:2px 4px; vertical-align:top; }
+  .tarjeta td:first-child { color:var(--gris); width:110px; }
+  .vacio { color:var(--gris); font-size:13px; }
+  .interruptores { display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:13px; }
+  .interruptores label { display:flex; align-items:center; gap:6px; }
+  #kill { background:var(--rojo); width:100%; padding:10px; font-weight:600; }
+  #kill.detenido { background:var(--verde); }
+  .auditoria { font-size:12px; border-collapse:collapse; width:100%; }
+  .auditoria td, .auditoria th { border-bottom:1px solid #edf1f2; padding:3px 4px; text-align:left; vertical-align:top; }
+  .auditoria th { color:var(--gris); font-weight:600; }
+  .estado-mcp { font-size:12px; }
+  .ok { color:var(--verde); } .mal { color:var(--rojo); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ContaBot</h1><span>Contadores Demo · agente de primer contacto (Unidad 4, LangGraph)</span>
+</header>
+<main>
+  <section>
+    <h2>Chat del prospecto <button class="secundario" id="nueva" title="Empieza otra conversación (otro thread_id)">Nueva conversación</button></h2>
+    <div id="mensajes"></div>
+    <form id="formulario">
+      <input type="text" id="texto" autocomplete="off" placeholder="Escribe como si fueras un prospecto…">
+      <button type="submit" id="enviar">Enviar</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Panel del asesor <span class="estado-mcp" id="mcp"></span></h2>
+    <div class="panel">
+      <div>
+        <h3>Solicitudes que esperan tu aprobación</h3>
+        <div id="pendientes" class="vacio">Sin solicitudes pendientes.</div>
+      </div>
+      <div>
+        <h3>Guardrails</h3>
+        <div class="interruptores" id="interruptores"></div>
+      </div>
+      <div><button id="kill">Kill-switch: detener a ContaBot</button></div>
+      <div>
+        <h3>Bitácora de auditoría (enmascarada)</h3>
+        <table class="auditoria"><thead><tr><th>Hora</th><th>Evento</th><th>Control</th><th>Detalle</th></tr></thead>
+        <tbody id="auditoria"></tbody></table>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+function nuevaSesion() {
+  const s = "web-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+  localStorage.setItem("contabot_sesion", s); return s;
+}
+let sesion = localStorage.getItem("contabot_sesion") || nuevaSesion();
+let mostrados = 0;
+let enviando = false;
+
+function esc(t) { const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML; }
+
+function agregar(rol, texto, meta) {
+  const b = document.createElement("div");
+  b.className = "burbuja " + rol; b.textContent = texto;
+  $("mensajes").appendChild(b);
+  if (meta) {
+    const m = document.createElement("div"); m.className = "meta";
+    const chips = [];
+    if (meta.intencion) chips.push(`<span class="chip">intención: ${esc(meta.intencion)}</span>`);
+    (meta.herramientas || []).forEach(h => chips.push(`<span class="chip">🔧 ${esc(h)}</span>`));
+    (meta.bloqueos || []).forEach(h => chips.push(`<span class="chip bloqueo">🛡 ${esc(h)}</span>`));
+    if (meta.pendiente) chips.push(`<span class="chip espera">⏸ esperando aprobación del asesor</span>`);
+    m.innerHTML = chips.join(" ");
+    if (chips.length) $("mensajes").appendChild(m);
+  }
+  $("mensajes").scrollTop = $("mensajes").scrollHeight;
+}
+
+async function cargarHistorial() {
+  if (enviando) return;
+  const r = await fetch(`/api/historial/${sesion}`).then(r => r.json());
+  if (r.mensajes.length > mostrados) {
+    r.mensajes.slice(mostrados).forEach(m => agregar(m.rol, m.texto));
+    mostrados = r.mensajes.length;
+  }
+}
+
+$("formulario").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const texto = $("texto").value;
+  $("texto").value = ""; $("enviar").disabled = true; enviando = true;
+  if (texto.trim()) { agregar("prospecto", texto); mostrados++; }
+  try {
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ sesion, texto }) }).then(r => r.json());
+    agregar("contabot", r.respuesta || "(sin respuesta)", r);
+    const h = await fetch(`/api/historial/${sesion}`).then(r => r.json());
+    mostrados = h.mensajes.length;
+  } catch (err) { agregar("contabot", "No pude conectar con ContaBot: " + err); }
+  enviando = false; $("enviar").disabled = false; $("texto").focus();
+  refrescarPanel();
+});
+
+$("nueva").addEventListener("click", () => {
+  sesion = nuevaSesion(); mostrados = 0; $("mensajes").innerHTML = ""; cargarHistorial();
+});
+
+async function decidir(s, accion) {
+  const r = await fetch(`/api/pendientes/${s}`, { method: "POST", headers: { "Content-Type": "application/json" },
+                                                  body: JSON.stringify({ accion }) });
+  if (!r.ok) alert((await r.json()).detail);
+  refrescarPanel(); cargarHistorial();
+}
+
+async function refrescarPanel() {
+  const p = await fetch("/api/pendientes").then(r => r.json());
+  $("pendientes").className = p.length ? "" : "vacio";
+  $("pendientes").innerHTML = p.length ? p.map(s => `
+    <div class="tarjeta">
+      <b>${esc(s.solicitud_id)}</b> <span class="chip espera">⏸ pausado con interrupt()</span>
+      <table>
+        <tr><td>Nombre</td><td>${esc(s.nombre)}</td></tr>
+        <tr><td>Correo</td><td>${esc(s.correo)}</td></tr>
+        <tr><td>Tipo de persona</td><td>${esc(s.tipo_persona)}</td></tr>
+        <tr><td>Servicio</td><td>${esc(s.servicio)}</td></tr>
+        <tr><td>Resumen</td><td>${esc(s.resumen || "-")}</td></tr>
+        <tr><td>Antecedentes</td><td>${s.antecedentes && s.antecedentes.length
+            ? s.antecedentes.map(a => esc(`${a.fecha} · ${a.servicio} · ${a.estatus}`)).join("<br>") : "Primera solicitud"}</td></tr>
+        <tr><td>En espera desde</td><td>${esc(s.desde)}</td></tr>
+      </table>
+      <button class="aprobar" onclick="decidir('${esc(s.sesion)}','aprobar')">Aprobar y registrar</button>
+      <button class="rechazar" onclick="decidir('${esc(s.sesion)}','rechazar')">Rechazar</button>
+    </div>`).join("") : "Sin solicitudes pendientes.";
+
+  const c = await fetch("/api/control").then(r => r.json());
+  $("interruptores").innerHTML = Object.entries(c.nombres).map(([k, nombre]) => `
+    <label><input type="checkbox" ${c.guardrails[k] ? "checked" : ""} onchange="cambiar('${k}', this.checked)">
+    ${esc(nombre)} <span class="chip ${c.bloqueos[k] ? "bloqueo" : ""}">${c.bloqueos[k] || 0}</span></label>`).join("");
+  $("kill").textContent = c.detenido ? "ContaBot DETENIDO · clic para reanudar" : "Kill-switch: detener a ContaBot";
+  $("kill").className = c.detenido ? "detenido" : "";
+  $("mcp").innerHTML = c.mcp.conectado ? `<span class="ok">● MCP en línea</span>` : `<span class="mal">● MCP sin conexión</span>`;
+  $("auditoria").innerHTML = c.auditoria.map(a => `<tr><td>${esc(a.hora.slice(11))}</td><td>${esc(a.evento)}</td>
+    <td>${esc(a.guardrail)}</td><td>${esc(a.detalle)}</td></tr>`).join("");
+}
+
+async function cambiar(guardrail, valor) {
+  await fetch("/api/guardrails", { method: "POST", headers: { "Content-Type": "application/json" },
+                                   body: JSON.stringify({ guardrail, valor }) });
+  refrescarPanel();
+}
+
+$("kill").addEventListener("click", async () => {
+  const detener = !$("kill").classList.contains("detenido");
+  if (detener && !confirm("¿Detener a ContaBot? No responderá ni ejecutará herramientas hasta que lo reanudes.")) return;
+  await fetch("/api/kill-switch", { method: "POST", headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ activar: detener }) });
+  refrescarPanel();
+});
+
+cargarHistorial(); refrescarPanel();
+setInterval(() => { cargarHistorial(); refrescarPanel(); }, 5000);
+</script>
+</body>
+</html>

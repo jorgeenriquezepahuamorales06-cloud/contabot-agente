@@ -1,0 +1,43 @@
+# Copia este archivo, renómbralo a .env y pega tus llaves.
+# NUNCA subas el .env a GitHub ni lo compartas (ya está en el .gitignore).
+
+# ---------- 1) Modelo gratuito: Gemini (Google AI Studio, sin tarjeta) ----------
+# https://aistudio.google.com  ->  Get API key  ->  Create API key
+LLM_API_KEY=
+CHAT_MODEL=gemini-3.5-flash-lite
+# Modelo de respaldo: entra solo si el principal falla (cuota, 429, 5xx)
+CHAT_MODEL_RESPALDO=gemini-3.8-flash
+
+# ---------- 2) Supabase (conexión DIRECTA por API REST) ----------
+# Project Settings -> API. Es el mismo proyecto de ContaBot de la Unidad 3.
+SUPABASE_URL=https://TU-PROYECTO.supabase.co
+# Llave con permiso de ESCRITURA en n8n_prospectos, n8n_escalaciones y bitacora
+SUPABASE_KEY=
+
+# ---------- 3) Servidor MCP en línea (base de conocimiento) ----------
+# Local, para desarrollar:      http://127.0.0.1:8001/mcp
+# En línea (Render), ya publicado: https://TU-SERVICIO.onrender.com/mcp
+MCP_URL=http://127.0.0.1:8001/mcp
+# Un secreto largo inventado por ti; el mismo en el agente y en el servidor MCP
+MCP_TOKEN=
+# Solo para correr el servidor MCP en TU computadora: la llave pública (anon) de Supabase.
+# Por RLS solo puede leer la tabla faq. En Render se captura en sus variables, no aquí.
+SUPABASE_ANON_KEY=
+
+# ---------- 4) Correo de bienvenida (Gmail con contraseña de aplicación) ----------
+# Vacío = el correo se SIMULA (se anota en la bitácora, no se envía)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_USUARIO=
+SMTP_PASSWORD=
+
+# ---------- 5) Avisos al asesor por Telegram (opcional) ----------
+# Vacío = el aviso se simula. Lo usan las escalaciones y las alertas de los guardrails.
+TELEGRAM_TOKEN=
+TELEGRAM_CHAT_ID=
+
+# ---------- 6) LangSmith: trazas y evaluación ----------
+# https://smith.langchain.com -> Settings -> API Keys
+LANGSMITH_API_KEY=
+LANGSMITH_TRACING=true
+LANGSMITH_PROJECT=contabot-u4

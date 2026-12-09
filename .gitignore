@@ -1,0 +1,17 @@
+# Llaves: NUNCA se suben
+.env
+.env.*
+!env_example.txt
+mcp_servidor/.env
+
+# Entorno virtual y cachés de Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.langgraph_api/
+
+# Datos que genera el agente (memoria, auditoría, resultados de pruebas)
+datos/*
+!datos/.gitkeep
+pruebas/resultados_*.csv

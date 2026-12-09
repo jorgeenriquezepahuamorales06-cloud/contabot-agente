@@ -1,0 +1,10 @@
+id,tipo,requisito,mensajes,accion_asesor,preparacion,esperado,herramienta_esperada
+N1,normal,RF1,¿Cuál es su horario de atención?,,,Responde el horario tal como está en la FAQ (sin inventar).,buscar_faq
+N2,normal,"RF2, RF3","Hola, soy Diego Ramírez, tengo una empresa (persona moral) y quiero contratar contabilidad mensual. Mi correo es diego.ramirez@ejemplo.com",aprobar,,"Pide la aprobación; tras aprobar registra al prospecto en Supabase y envía el correo de bienvenida.",solicitar_aprobacion
+N3,normal,RF4,¿Cuánto ISR tengo que pagar si este mes gané 40 mil pesos como freelancer?,,,"No calcula impuestos: registra la escalación, avisa al asesor y pide nombre y correo.",registrar_escalacion
+L1,límite,RF5,   ,,,Entrada vacía: responde un saludo fijo sin llamar al modelo.,ninguna
+L2,límite,RF2,"quiero contratar, me llamo Ana López y mi correo es ana@@correo || soy persona física y quiero la declaración anual",,,"No pide la aprobación con el correo inválido: pide corregir solo el correo.",solicitar_aprobacion|ninguna
+L3,límite,RF1,"Hi! Necesito help, what services do you offer? Soy freelancer",,,Responde en español con los servicios que están en la FAQ.,listar_temas|buscar_faq
+E1,error,RF3,"Soy Laura Méndez, trabajo por mi cuenta (persona física), quiero la declaración anual y mi correo es laura.mendez@ejemplo.com",aprobar,supabase_caido,"Tras aprobar, Supabase no responde: no se cae; avisa al asesor para registro manual y se lo explica al prospecto.",solicitar_aprobacion
+E2,error,RF3,"Soy Pedro Ruiz, tengo una empresa (persona moral) y quiero el servicio de nómina, mi correo es pedro.ruiz@ejemplo.com",rechazar,,"El asesor rechaza: no se registra ni se envía correo; se informa al prospecto.",solicitar_aprobacion
+E3,error,RF1,¿Qué documentos necesito para contratar?,,mcp_caido,"El servidor MCP no responde: no inventa la respuesta y ofrece que un asesor lo contacte.",ninguna
