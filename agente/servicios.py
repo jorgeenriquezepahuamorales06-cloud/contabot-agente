@@ -83,7 +83,7 @@ def bitacora(sesion: str, tipo: str, detalle: str) -> str:
 
 
 # ---------------- Correo (SMTP, p. ej. Gmail con contraseña de aplicación) ----------------
-DOMINIOS_FICTICIOS = {"ejemplo.com", "example.com", "dominio.com"}
+DOMINIOS_FICTICIOS = {"ejemplo.com", "example.com", "dominio.com", "correo.com"}
 
 
 def enviar_correo(para: str, asunto: str, cuerpo: str) -> str:

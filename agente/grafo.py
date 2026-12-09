@@ -244,6 +244,15 @@ def herramientas(estado: Estado) -> dict:
     nombres_mcp = {h.name for h in mcp_cliente.herramientas()} if agente == "faq" else set()
 
     def ejecutar(herramienta, argumentos: dict) -> str:
+        if herramienta.name == "solicitar_aprobacion":
+            # El modelo puede "corregir" un dato (ana@@correo -> ana@correo.com) y pedir la aprobación con algo
+            # que el prospecto nunca escribió. El correo tiene que aparecer tal cual en sus mensajes.
+            correo = str(argumentos.get("correo") or "").strip().lower()
+            escrito = " ".join(_texto(m) for m in estado["messages"] if isinstance(m, HumanMessage)).lower()
+            if correo and correo not in escrito:
+                gob.auditar(sesion, "bloqueo", "dato_no_dado", f"correo «{correo}» no aparece en los mensajes")
+                return (f"ERROR: el correo «{correo}» no lo escribió el prospecto. No corrijas ni inventes datos: "
+                        "pídele que escriba su correo completo y correcto.")
         if herramienta.name in nombres_mcp:
             return mcp_cliente.invocar(herramienta, argumentos)
         if herramienta.name == "registrar_escalacion":
